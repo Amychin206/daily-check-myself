@@ -7,7 +7,17 @@ import { Anim, Sparkle, Twinkle } from './SectionArt';
 // canvas. Each has a soft dark fade along the bottom so a title can sit on it.
 
 export type GrowthArtKind =
-  'morning' | 'levers' | 'naval' | 'release' | 'day' | 'score' | 'evening' | 'board' | 'deep' | 'read';
+  | 'morning'
+  | 'levers'
+  | 'naval'
+  | 'manifest'
+  | 'release'
+  | 'day'
+  | 'score'
+  | 'evening'
+  | 'board'
+  | 'deep'
+  | 'read';
 
 type Props = { kind: GrowthArtKind; style?: StyleProp<ViewStyle> };
 
@@ -380,6 +390,47 @@ function Naval({ u }: SceneProps) {
   );
 }
 
+/** Dusk over hills, seven stars rising in an arc toward a glowing moon: the seven steps. */
+function Manifest({ u }: SceneProps) {
+  const stars = [
+    [70, 104],
+    [104, 80],
+    [142, 62],
+    [184, 50],
+    [228, 44],
+    [272, 46],
+    [314, 54],
+  ];
+  return (
+    <G>
+      <Sky
+        u={u}
+        id="sky"
+        stops={[
+          ['0', '#5B4BC4'],
+          ['0.55', '#A57FE0'],
+          ['1', '#F6C9DE'],
+        ]}
+      />
+      <Anim period={6} scale={0.12} origin={[348, 40]} fade={[0.4, 0.8]}>
+        <Circle cx="348" cy="40" r="30" fill="#FFF3C9" opacity="0.5" />
+      </Anim>
+      <Circle cx="348" cy="40" r="16" fill="#FFE59A" />
+      <Circle cx="355" cy="35" r="13" fill="#9A7BDA" />
+      {stars.map(([x, y], i) => (
+        <Twinkle key={i} x={x} y={y} r={4 + i * 0.6} color="#FFF6D6" phase={i / 7} period={2.8} />
+      ))}
+      <Path d="M0 116 C70 96 140 112 210 104 C280 96 340 110 400 102 L400 150 L0 150 Z" fill="#7C5BC9" />
+      <Path d="M0 132 C90 116 180 136 270 124 C330 118 370 126 400 122 L400 150 L0 150 Z" fill="#5E43AE" />
+      <Anim period={4} dy={-3}>
+        <Path d="M300 126 V110" stroke="#3E8F6A" strokeWidth="2.5" strokeLinecap="round" />
+        <Path d="M300 114 C292 110 290 104 292 100 C298 102 301 107 300 114 Z" fill="#6FD39C" />
+        <Path d="M300 111 C308 106 311 100 309 96 C303 99 300 104 300 111 Z" fill="#8FE3B3" />
+      </Anim>
+    </G>
+  );
+}
+
 /** Still water with ripples spreading out and a feather drifting down: letting go. */
 function Release({ u }: SceneProps) {
   return (
@@ -418,6 +469,7 @@ const SCENES: Record<GrowthArtKind, (props: SceneProps) => React.JSX.Element> = 
   morning: Morning,
   levers: Levers,
   naval: Naval,
+  manifest: Manifest,
   release: Release,
   day: Day,
   score: Score,
