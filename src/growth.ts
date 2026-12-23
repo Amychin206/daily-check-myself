@@ -29,6 +29,8 @@ export type GrowthDay = {
   release?: ReleaseSession[];
   /** Naval life-system checklist: item key -> checked. Missing on older data. */
   naval?: Record<string, boolean>;
+  /** Manifest in Action seven-step practice: step key -> done. Answers live in notes. Missing on older data. */
+  manifest?: Record<string, boolean>;
   updatedAt: string;
 };
 
@@ -150,6 +152,81 @@ export const NAVAL_FORMULAS: [string, string][] = [
   ['收入', '责任 + 杠杆 + 专长'],
   ['健康', '锻炼 + 饮食 + 睡眠'],
 ];
+
+/**
+ * Roxie Nafousi's seven manifesting steps (Manifest in Action). Each step has
+ * a small daily practice to tick, and a prompt whose answer is stored in
+ * GrowthDay.notes under the step key.
+ */
+export const MANIFEST_STEPS: {
+  key: string;
+  step: string;
+  idea: string;
+  practice: string;
+  prompt: string;
+}[] = [
+  {
+    key: 'm1',
+    step: '看清愿景',
+    idea: '按人生各方面（事业、家庭、居所、爱好等）做愿景板，每类至少写 3 项。做完后把愿景板收起来，表示「放手、交给过程」。',
+    practice: '看一眼愿景，做一件靠近它的小事',
+    prompt: '今天哪一步在靠近我的愿景？',
+  },
+  {
+    key: 'm2',
+    step: '去除恐惧与怀疑',
+    idea: '重点是「治伤口，而不是治症状」。找出被什么触发、童年留下的伤，做内在小孩疗愈，让情绪被感受、被释放。还要练习自爱和自我同情，不再依赖别人的认可。',
+    practice: '觉察一次被触发的情绪，温柔对待自己',
+    prompt: '今天什么触发了我？背后可能是哪个旧伤？我想对自己说什么？',
+  },
+  {
+    key: 'm3',
+    step: '让行为一致',
+    idea: '行动要配得上你想要的人生。每天走出舒适区，不找借口，也学会享受独处。',
+    practice: '走出舒适区做一件事，不找借口',
+    prompt: '今天走出舒适区做了什么？',
+  },
+  {
+    key: 'm4',
+    step: '通过宇宙的考验',
+    idea: '学会说不，不再将就，为自己设界线、保护能量，并重新看待挑战，把困难当成成长机会。',
+    practice: '守住一条界线，或说一次「不」',
+    prompt: '今天对什么说了不？哪个困难其实是成长机会？',
+  },
+  {
+    key: 'm5',
+    step: '感恩（不加「但是」）',
+    idea: '少抱怨，欣赏平凡日子，也为自己庆祝。作者提出「慢滴多巴胺」：从小事里得到稳定的快乐，而不是追求刺激的高峰。',
+    practice: '写下 3 件感恩的事，不加「但是」',
+    prompt: '今天我感恩……（也写一件为自己庆祝的小事）',
+  },
+  {
+    key: 'm6',
+    step: '把嫉妒变成启发',
+    idea: '别人拥有的，证明你也可能做到，所以要真心为别人高兴。',
+    practice: '真心为一个人的好消息高兴',
+    prompt: '今天我羡慕谁？这说明我也可以……',
+  },
+  {
+    key: 'm7',
+    step: '信任宇宙',
+    idea: '「不追逐，而吸引。」心里知道会实现，但不执着于怎么实现、什么时候实现。「臣服」比「控制」更有力量。',
+    practice: '放下一件想控制的事，交给过程',
+    prompt: '今天我放下了对什么的执着？',
+  },
+];
+
+export function manifestCount(day: GrowthDay | undefined): number {
+  return MANIFEST_STEPS.filter((s) => day?.manifest?.[s.key]).length;
+}
+
+export const MANIFEST_INTRO =
+  '显化（manifesting）不只是「想要什么就许愿」，而是先做内在疗愈，再配合行动和信任。这本书是 Roxie Nafousi 第一本书《MANIFEST》的练习版，把同样的「显化七步法」拆成很多可以动手做的自我反思练习。';
+
+export const MANIFEST_SUMMARY = '想要的人生，要靠清晰的目标、内在疗愈、一致的行动和耐心信任共同吸引来。';
+
+export const MANIFEST_CAVEAT =
+  '「吸引力法则 / 宇宙回应频率」是作者的信念，没有科学依据。不过书里真正落地的部分有不少心理学支持，比如自我觉察、设界线、走出舒适区、感恩练习、减少比较，这些单独拿来用也有价值。';
 
 export const EVENING = [
   { key: 'e1', q: '今天最真实的一个发现是什么？' },

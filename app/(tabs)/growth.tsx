@@ -12,6 +12,7 @@ import {
   View,
 } from 'react-native';
 import { GrowthArt, GrowthArtKind } from '../../src/components/GrowthArt';
+import { ManifestPractice } from '../../src/components/ManifestPractice';
 import { NavalChecklist } from '../../src/components/NavalChecklist';
 import { clock, ReleasePractice } from '../../src/components/ReleasePractice';
 import { addDays, formatDateLabel, todayKey } from '../../src/dates';
@@ -27,6 +28,11 @@ import {
   GAME_NOTE,
   GAME_TABLE,
   GrowthDay,
+  MANIFEST_CAVEAT,
+  MANIFEST_INTRO,
+  MANIFEST_STEPS,
+  MANIFEST_SUMMARY,
+  manifestCount,
   NAVAL_FORMULAS,
   NAVAL_ITEMS,
   NAVAL_NOTE,
@@ -126,7 +132,9 @@ function hasContent(day: GrowthDay | undefined): boolean {
       Object.keys(day.score).length > 0 ||
       (day.release?.length ?? 0) > 0 ||
       navalCount(day) > 0 ||
-      !!day.notes[NAVAL_NOTE]?.trim())
+      !!day.notes[NAVAL_NOTE]?.trim() ||
+      manifestCount(day) > 0 ||
+      MANIFEST_STEPS.some((s) => !!day.notes[s.key]?.trim()))
   );
 }
 
@@ -266,6 +274,10 @@ function TodayView({
 
       <Card theme={theme} art="naval" title="纳瓦尔人生系统 · 今日打卡">
         <NavalChecklist theme={theme} date={date} />
+      </Card>
+
+      <Card theme={theme} art="manifest" title="显化七步 · 今日小练习" hint="每一步做一件小事就打勾，写一句就好。">
+        <ManifestPractice theme={theme} date={date} />
       </Card>
 
       <View onLayout={(e) => onReleaseLayout(e.nativeEvent.layout.y)}>
@@ -459,6 +471,7 @@ function HistoryView({ theme }: { theme: Theme }) {
                 反思 {answeredCount(d)}/7 · 完成 {done} 件{avg !== null ? ` · 自检 ${avg.toFixed(1)}` : ''}
                 {d.release?.length ? ` · 释放 ${d.release.length} 次` : ''}
                 {navalCount(d) ? ` · 纳瓦尔 ${navalCount(d)}/${NAVAL_ITEMS.length}` : ''}
+                {manifestCount(d) ? ` · 显化 ${manifestCount(d)}/${MANIFEST_STEPS.length}` : ''}
               </Text>
             </Pressable>
             {isOpen && <DayDetail theme={theme} day={d} />}
@@ -484,6 +497,11 @@ function DayDetail({ theme, day }: { theme: Theme; day: GrowthDay }) {
   const naval = NAVAL_ITEMS.filter((n) => day.naval?.[n.key]).map((n) => n.label);
   if (naval.length) items.push([`纳瓦尔人生系统 ${naval.length}/${NAVAL_ITEMS.length}`, naval.join('\n')]);
   if (day.notes[NAVAL_NOTE]?.trim()) items.push(['今天收入系统推进了什么', day.notes[NAVAL_NOTE].trim()]);
+  MANIFEST_STEPS.forEach((s, i) => {
+    const a = day.notes[s.key]?.trim();
+    if (day.manifest?.[s.key] || a)
+      items.push([`显化第 ${i + 1} 步 · ${s.practice}${day.manifest?.[s.key] ? ' ✓' : ''}`, a || '已完成']);
+  });
   for (const r of day.release ?? []) {
     const rounds = r.rounds > 1 ? ` · ${r.rounds} 轮` : '';
     items.push([
@@ -560,6 +578,28 @@ function ReadView({ theme }: { theme: Theme }) {
           ))}
         </View>
       </Card>
+      <Card theme={theme} art="manifest" title="显化七步 · 精读">
+        <Text style={[styles.kicker, { color: theme.muted }]}>ROXIE NAFOUSI · MANIFEST IN ACTION</Text>
+        <Rich text={'**核心：**' + MANIFEST_INTRO} color={theme.text} />
+        <Text style={[styles.hint, { color: theme.muted, marginTop: 8, marginBottom: 0 }]}>
+          每天的小练习在「今天」页的显化七步卡片。
+        </Text>
+      </Card>
+      {MANIFEST_STEPS.map((s, i) => (
+        <Card key={s.key} theme={theme} title={`${i + 1}. ${s.step}`}>
+          <Text style={[styles.para, { color: theme.text, marginTop: 0 }]}>{s.idea}</Text>
+          <View style={[styles.practice, { backgroundColor: theme.bg }]}>
+            <Text style={[styles.detailQ, { color: theme.accent }]}>每日小练习</Text>
+            <Text style={{ color: theme.text, lineHeight: 22 }}>{s.practice}</Text>
+          </View>
+        </Card>
+      ))}
+      <View style={[styles.card, { backgroundColor: VISION.bg }]}>
+        <Rich text={'**一句话：**' + MANIFEST_SUMMARY} color={theme.text} />
+      </View>
+      <View style={[styles.card, { backgroundColor: ANTI.bg }]}>
+        <Rich text={'**客观提醒：**' + MANIFEST_CAVEAT} color={theme.text} />
+      </View>
     </>
   );
 }
@@ -639,4 +679,5 @@ const styles = StyleSheet.create({
   table: { borderRadius: 10, padding: 12, gap: 8, marginTop: 6 },
   tableRow: { flexDirection: 'row', gap: 14 },
   tableKey: { fontWeight: '700', width: 76 },
+  practice: { borderRadius: 10, padding: 12, marginTop: 10 },
 });

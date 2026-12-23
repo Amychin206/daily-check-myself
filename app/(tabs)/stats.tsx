@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { addDays, fromDateKey, todayKey, weekdayLabel } from '../../src/dates';
-import { averageDrop, NAVAL_ITEMS, navalCount } from '../../src/growth';
+import { averageDrop, MANIFEST_STEPS, manifestCount, NAVAL_ITEMS, navalCount } from '../../src/growth';
 import { useGrowth } from '../../src/growthStore';
 import { SECTION_BY_KEY, SECTIONS } from '../../src/sections';
 import { currentStreak, dailyCounts, indexByDate, longestStreak, sectionStats } from '../../src/stats';
@@ -24,15 +24,19 @@ export default function StatsScreen() {
     const list = activeEntries(entries);
     const byDate = indexByDate(list);
     // A day with a release practice counts toward the streak too.
-    // So does a day with any Naval life-system item ticked.
+    // So does a day with any Naval life-system item or manifesting step ticked.
     const releaseDays = new Set(
       Object.values(growth.days)
-        .filter((d) => d.release?.length || navalCount(d) > 0)
+        .filter((d) => d.release?.length || navalCount(d) > 0 || manifestCount(d) > 0)
         .map((d) => d.date),
     );
     const naval = Array.from({ length: 7 }, (_, i) => {
       const date = addDays(today, i - 6);
       return { date, count: navalCount(growth.days[date]) };
+    });
+    const manifest = Array.from({ length: 7 }, (_, i) => {
+      const date = addDays(today, i - 6);
+      return { date, count: manifestCount(growth.days[date]) };
     });
     const days = [...byDate.keys(), ...releaseDays];
     const release = Array.from({ length: 7 }, (_, i) => {
@@ -47,6 +51,7 @@ export default function StatsScreen() {
       best: longestStreak(days),
       release,
       naval,
+      manifest,
       releaseTotal: releaseSessions.length,
       releaseDrop: averageDrop(releaseSessions),
       week: dailyCounts(byDate, today, 7),
@@ -72,7 +77,15 @@ export default function StatsScreen() {
           今天 {data.naval[6].count} / {NAVAL_ITEMS.length} · 7 天平均{' '}
           {formatDrop(data.naval.reduce((a, d) => a + d.count, 0) / 7)} / {NAVAL_ITEMS.length}
         </Text>
-        <NavalTrend theme={theme} width={chartWidth} days={data.naval} />
+        <NavalTrend theme={theme} width={chartWidth} days={data.naval} max={NAVAL_ITEMS.length} />
+      </Card>
+
+      <Card theme={theme} title="显化七步 · 最近 7 天">
+        <Text style={[styles.releaseSummary, { color: theme.muted }]}>
+          今天 {data.manifest[6].count} / {MANIFEST_STEPS.length} · 7 天平均{' '}
+          {formatDrop(data.manifest.reduce((a, d) => a + d.count, 0) / 7)} / {MANIFEST_STEPS.length}
+        </Text>
+        <NavalTrend theme={theme} width={chartWidth} days={data.manifest} max={MANIFEST_STEPS.length} />
       </Card>
 
       <Card theme={theme} title="释放练习 · 最近 7 天">
@@ -220,20 +233,29 @@ function ReleaseChart({
   );
 }
 
-/** Daily Naval checklist count out of 10, as a line over the last 7 days. */
-function NavalTrend({ theme, width, days }: { theme: Theme; width: number; days: { date: string; count: number }[] }) {
+/** A daily checklist count out of `max`, as a line over the last 7 days. */
+function NavalTrend({
+  theme,
+  width,
+  days,
+  max,
+}: {
+  theme: Theme;
+  width: number;
+  days: { date: string; count: number }[];
+  max: number;
+}) {
   const height = 150;
   const top = 18;
   const bottom = 30;
   const plotH = height - top - bottom;
-  const max = NAVAL_ITEMS.length;
   const slot = width / days.length;
   const pts = days.map((d, i) => ({ x: i * slot + slot / 2, y: top + plotH - (d.count / max) * plotH, ...d }));
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${p.x} ${p.y}`).join(' ');
   const area = `${line} L${pts[pts.length - 1].x} ${top + plotH} L${pts[0].x} ${top + plotH} Z`;
   return (
     <Svg width={width} height={height}>
-      {[0, 5, 10].map((v) => {
+      {[0, Math.round(max / 2), max].map((v) => {
         const y = top + plotH - (v / max) * plotH;
         return <Line key={v} x1={0} x2={width} y1={y} y2={y} stroke={theme.empty} strokeWidth={1} />;
       })}
